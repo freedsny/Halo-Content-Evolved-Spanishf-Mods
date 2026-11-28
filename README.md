@@ -19,6 +19,13 @@ Halo Content Evolved es un Halo CE hecho sobre [OpenCE](https://github.com/OpenC
 
   Debajo de los metros avisa **SUBE** o **BAJA** cuando el objetivo está en otro piso, y en un recuadro a la izquierda sale el **OBJETIVO** de esa parte de la misión: unos 8 segundos cuando cambia o cuando vuelves al juego, y luego 6 segundos cada 2 minutos, para que no estorbe. Todo está explicado en el [README de Halo C.E con trucos](https://github.com/freedsny/Halo-CE-Android-Trucos-Mods-OpenCE#flecha-guía).
 - **El HUD movible**, el **HUD moderno** (viene encendido; en TRUCOS > HUD: ESTILO lo apagas para volver al HUD original) y el **radar redondo** (TRUCOS > HUD).
+- **MODO FRESCO** (TRUCOS > AJUSTES), prendido de fábrica, para que el teléfono no se caliente:
+  - la pantalla a 60 Hz y el juego a sus 30 cuadros originales, con V-Sync;
+  - 720P como máximo;
+  - sin HDR, suavizado de bordes, filtrado de texturas ni las luces que se le agregaron a la Xbox;
+  - menos sombras, luces y partículas.
+
+  En OFF vuelven tus ajustes de VIDEO, que no se borran.
 - **El menú de los tres dedos en español.** Toca la pantalla con tres dedos a la vez y sale un panel a la izquierda con **Trucos**, **Bots**, **Velocidad del juego**, **HUD**, **Cámara** y **Sistema**. Sus trucos son los mismos de TRUCOS: lo que prendes o apagas en uno se ve igual en el otro, y en su carpeta Trucos también están el sobrescudo, el camuflaje, la luz infinita, la linterna amplia y el teletransporte.
 
 Y trae todo lo de Content Evolved:
@@ -63,7 +70,7 @@ No es un fork: solo guarda los cambios, y GitHub Actions los aplica al código d
 |---|---|
 | `.github/workflows/compilar.yml` | Descarga Content Evolved, aplica los trucos y la traducción, compila y publica el APK |
 | `.github/workflows/vigilar.yml` | Revisa cada día si hay una versión nueva de Content Evolved y la compila |
-| `parche/trucos.patch` | Los cambios al código: trucos, flecha guía, HUD y la pantalla TRUCOS dentro de JUEGO |
+| `parche/trucos.patch` | Los cambios al código: trucos, flecha guía, HUD, MODO FRESCO y la pantalla TRUCOS dentro de JUEGO |
 | `menus/regenerar_menus.py` | Genera las pantallas del menú y pasa los textos al español |
 | `menus/textos_evolved.py` | Las traducciones de los menús de Content Evolved |
 | `menus/textos_es.py`, `menus/menu_es.py`, `menus/header_*.png` | Las traducciones y los títulos dibujados que comparte con Halo C.E |
