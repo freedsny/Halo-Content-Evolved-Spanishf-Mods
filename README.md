@@ -19,13 +19,13 @@ Halo Content Evolved es un Halo CE hecho sobre [OpenCE](https://github.com/OpenC
 
   Debajo de los metros avisa **SUBE** o **BAJA** cuando el objetivo está en otro piso, y en un recuadro a la izquierda sale el **OBJETIVO** de esa parte de la misión: unos 8 segundos cuando cambia o cuando vuelves al juego, y luego 6 segundos cada 2 minutos, para que no estorbe. Todo está explicado en el [README de Halo C.E con trucos](https://github.com/freedsny/Halo-CE-Android-Trucos-Mods-OpenCE#flecha-guía).
 - **El HUD movible**, el **HUD moderno** (viene encendido; en TRUCOS > HUD: ESTILO lo apagas para volver al HUD original) y el **radar redondo** (TRUCOS > HUD).
-- **MODO FRESCO** (TRUCOS > AJUSTES), prendido de fábrica, para que el teléfono no se caliente:
-  - la pantalla a 60 Hz y el juego a sus 30 cuadros originales, con V-Sync;
+- **MODO FRESCO** (TRUCOS > AJUSTES), prendido de fábrica, para que el teléfono no se caliente. Al prenderlo cambia de verdad tus ajustes de VIDEO, y en el menú se ve lo que puso:
+  - la pantalla a 60 Hz y el juego a sus 30 cuadros originales (MOVIMIENTO SUAVE: OFF), con V-Sync;
   - 720P como máximo;
   - sin HDR, suavizado de bordes, filtrado de texturas ni las luces que se le agregaron a la Xbox;
   - menos sombras, luces y partículas.
 
-  En OFF vuelven tus ajustes de VIDEO, que no se borran.
+  Guarda lo que tenías antes. En OFF te lo devuelve y la pantalla vuelve a su frecuencia más alta en unos segundos. Si mientras está prendido cambias algo en VIDEO, ese cambio se respeta.
 - **El menú de los tres dedos en español.** Toca la pantalla con tres dedos a la vez y sale un panel a la izquierda con **Trucos**, **Bots**, **Velocidad del juego**, **HUD**, **Cámara** y **Sistema**. Sus trucos son los mismos de TRUCOS: lo que prendes o apagas en uno se ve igual en el otro, y en su carpeta Trucos también están el sobrescudo, el camuflaje, la luz infinita, la linterna amplia y el teletransporte.
 
 Y trae todo lo de Content Evolved:

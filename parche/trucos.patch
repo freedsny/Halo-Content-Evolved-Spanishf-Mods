@@ -14,7 +14,16 @@
  # the Theater's EXPORT and IMPORT (port/android/host/host_main.c; port/linux/game/menu_functions.c)
 --- a/port/android/app/src/main/java/com/halo/decomp/HaloActivity.java
 +++ b/port/android/app/src/main/java/com/halo/decomp/HaloActivity.java
-@@ -242,7 +242,7 @@
+@@ -14,6 +14,8 @@
+ import android.os.Build;
+ import android.os.Bundle;
+ import android.os.Environment;
++import android.os.Handler;
++import android.os.Looper;
+ import android.provider.OpenableColumns;
+ import android.provider.DocumentsContract;
+ import android.provider.Settings;
+@@ -242,7 +244,7 @@
          }
          getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
          hideSystemBars();
@@ -23,16 +32,60 @@
          trackGestureInsets();
          acquireMulticastLock();
          // a new version looked for while the game starts
-@@ -1378,6 +1378,8 @@
+@@ -1378,17 +1380,52 @@
      @Override
      protected void onResume() {
          super.onResume();
-+        // (MODO FRESCO may have changed in the game's menu)
++        // (MODO FRESCO may have changed in the game's menu, and may change)
 +        preferRefreshRate();
++        watchConfig(true);
          if (touchControls != null && getWindow().getDecorView().hasWindowFocus())
              touchControls.startDeviceInput();
      }
-@@ -1399,8 +1401,10 @@
+ 
+     @Override
+     protected void onPause() {
++        watchConfig(false);
+         if (touchControls != null)
+             touchControls.stopDeviceInput();
+         super.onPause();
+     }
+ 
++    private final Handler refreshHandler = new Handler(Looper.getMainLooper());
++    private long configWritten = -1;
++    private final Runnable configCheck = new Runnable() {
++        @Override
++        public void run() {
++            File config = Updater.configFile(HaloActivity.this);
++            long written = config != null ? config.lastModified() : 0;
++
++            if (written != configWritten) {
++                configWritten = written;
++                preferRefreshRate();
++            }
++            refreshHandler.postDelayed(this, 2000);
++        }
++    };
++
++    /**
++     * MODO FRESCO turned on or off in the game's menu (config.toml written,
++     * looked at every 2 seconds while the game is in front): the screen's
++     * rate within moments
++     */
++    private void watchConfig(boolean watch) {
++        refreshHandler.removeCallbacks(configCheck);
++        if (watch) {
++            File config = Updater.configFile(this);
++
++            configWritten = config != null ? config.lastModified() : 0;
++            refreshHandler.postDelayed(configCheck, 2000);
++        }
++    }
++
+     @Override
+     public void onWindowFocusChanged(boolean hasFocus) {
+         if (touchControls != null) {
+@@ -1399,8 +1436,10 @@
          }
          super.onWindowFocusChanged(hasFocus);
          // the system bars come back after a swipe or after the launcher was over them
@@ -44,14 +97,14 @@
      }
  
      @Override
-@@ -1549,22 +1553,55 @@
+@@ -1549,22 +1588,55 @@
      /**
       * The game draws a frame at every display refresh, between its 30 Hz
       * ticks (port/linux/game/render_interpolation.c); Android otherwise
 -     * often keeps an app at 60 Hz on a faster display.
 +     * often keeps an app at 60 Hz on a faster display. With display.cool_mode
 +     * (MODO FRESCO, on unless config.toml says false: port_config.c's
-+     * config_cool_value) the fastest mode at 60 Hz or less, the slowest if
++     * config_cool_sync) the fastest mode at 60 Hz or less, the slowest if
 +     * none is: a 120 Hz screen heats the phone for frames the game, at its
 +     * own 30 a second, does not draw.
       */
@@ -676,24 +729,27 @@
  	if ((widget = named(screen, "y_butn_social", 0)) != NULL)
 --- a/port/linux/src/port_config.c
 +++ b/port/linux/src/port_config.c
-@@ -216,6 +216,16 @@
+@@ -216,6 +216,19 @@
  		"phone's driver). Takes effect the next time the game starts. See the Android\n"
  		"README, \"Graphics: OpenGL ES and Vulkan\"." },
  #endif
 +#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
-+	/* (MODO FRESCO, TRUCOS > AJUSTES: config_cool_value) */
-+	{ "display.cool_mode", _config_boolean, "true", "HALO_COOL_MODE", _environment_value, _platform_android,
-+		"Keep the phone cool (on by default): the screen at 60 Hz and the game at\n"
-+		"its own 30 frames a second, with V-Sync, drawn at 720 lines at most,\n"
-+		"without HDR, anti-aliasing, texture filtering, per-pixel or added lights,\n"
-+		"and with fewer shadows, lights and particles, whatever those settings\n"
-+		"say (they keep their values, for when this is false). Changes at once;\n"
-+		"the screen's rate when the game is next opened." },
++	/* (MODO FRESCO, TRUCOS > AJUSTES: config_cool_sync) */
++	{ "display.cool_mode", _config_boolean, "true", NULL, _environment_value, _platform_android,
++		"Keep the phone cool (on by default): turned on, the video settings that\n"
++		"heat a phone are set to a light game's (the game's own 30 frames a second\n"
++		"with V-Sync, 720 lines at most, no HDR, anti-aliasing, texture filtering,\n"
++		"per-pixel or added lights, fewer shadows, lights and particles) and the\n"
++		"screen held to 60 Hz; turned off, those it set go back to what they were\n"
++		"(display.cool_saved)." },
++	{ "display.cool_saved", _config_string, "\"\"", NULL, _environment_value, _platform_android,
++		"What MODO FRESCO (display.cool_mode) changed, as it was: \"on;\" and each\n"
++		"setting's \"name=value;\", put back when it is turned off. Not to edit." },
 +#endif
  	{ "display.vsync", _config_boolean, "true", "HALO_NO_VSYNC", _environment_set_is_false, _platform_all,
  		"Wait for the display between frames; false draws as fast as possible." },
  	{ "display.max_fps", _config_integer, "0", "HALO_MAX_FPS", _environment_value, _platform_all,
-@@ -1323,6 +1333,190 @@
+@@ -1323,6 +1336,190 @@
  		"profile starts at The Pillar of Autumn and opens each level as the one\n"
  		"before it is finished, as on the Xbox. Profiles already made keep their\n"
  		"progress; the console's profile_reset_campaign starts one over." },
@@ -884,144 +940,233 @@
  
  	{ "game.downloaded_maps", _config_string, "\"\"", "HALO_DOWNLOADED_MAPS", _environment_value, _platform_all,
  		"Maps played as downloaded ones, besides those map sharing downloaded:\n"
-@@ -4028,9 +4222,111 @@
- 
- static const struct config_value *config_profile_value(int player, long index);
- 
-+#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
-+/* display.cool_mode, MODO FRESCO: while it is on, the video settings that
-+heat a phone are read as no more than a light game needs, whatever they are
-+set to. Their own values stay in config.toml and in the menus (which show
-+config_values: config_profile_text), for when it is off. The Android app
-+holds the screen to 60 Hz for it (HaloActivity.preferRefreshRate) */
-+static int config_cool_on(void)
-+{
-+	static long cool = -2;
-+
-+	if (cool == -2)
-+		cool = config_setting_index("display.cool_mode");
-+	if (cool < 0)
-+		return 0;
-+	return config_overridden[cool] ? config_overrides[cool].boolean : config_values[cool].boolean;
-+}
-+
-+static const struct config_value *config_cool_value(long index, const struct config_value *value)
-+{
-+	static const struct config_value off = { 0, 0, 0.0, (char *)"off" };
-+	static const struct config_value on = { 1, 0, 0.0, (char *)"" };
-+	static const struct config_value stock = { 0, 0, 0.0, (char *)"stock" };
-+	static const struct config_value lines = { 0, 720, 0.0, (char *)"720" };
-+	/* (each forced false: the 30 frames a second of the game's own ticks,
-+	HDR's floating-point frames, and the lights added to the Xbox's) */
-+	static const char *const forced_off[] =
-+	{
-+		"display.interpolation", "display.hdr", "display.hdr_output", "display.per_pixel_lighting",
-+		"display.plasma_occlusion", "display.plasma_lighting", "display.muzzle_lighting", "display.weapon_glow",
-+		"display.fuel_rod_lighting", "display.ammo_counter_lighting", "display.needler_lighting",
-+		"display.plasma_prong_lighting", "display.jackal_shield_lighting", "display.covenant_shield_lighting",
-+		"display.vehicle_lighting", "display.world_lighting", "display.shield_glow",
-+	};
-+	/* (each no more than this; where 0 is no limit, 0 too) */
-+	static const struct
-+	{
-+		const char *name;
-+		struct config_value most;
-+		int zero_is_no_limit;
-+	} limits[] =
-+	{
-+		{ "display.shadow_resolution", { 0, 128, 0.0, (char *)"" }, 0 },
-+		{ "display.anisotropic_filtering", { 0, 0, 0.0, (char *)"" }, 0 },
-+		{ "display.big_sprite_limit", { 0, 8, 0.0, (char *)"" }, 0 },
-+		{ "display.shadow_limit", { 0, 8, 0.0, (char *)"" }, 1 },
-+		{ "display.dynamic_light_limit", { 0, 4, 0.0, (char *)"" }, 1 },
-+		{ "display.specular_light_limit", { 0, 1, 0.0, (char *)"" }, 1 },
-+		{ "display.particle_limit", { 0, 2048, 0.0, (char *)"" }, 1 },
-+	};
-+	const char *name = config_settings[index].name;
-+	size_t each;
-+
-+	if (strncmp(name, "display.", 8) || !strcmp(name, "display.cool_mode") || !config_cool_on())
-+		return value;
-+	switch (config_settings[index].type)
-+	{
-+	case _config_boolean:
-+		if (!strcmp(name, "display.vsync"))
-+			return &on;
-+		for (each = 0; each < sizeof(forced_off) / sizeof(forced_off[0]); each++)
-+		{
-+			if (!strcmp(name, forced_off[each]))
-+				return &off;
-+		}
-+		break;
-+	case _config_integer:
-+		for (each = 0; each < sizeof(limits) / sizeof(limits[0]); each++)
-+		{
-+			if (!strcmp(name, limits[each].name))
-+			{
-+				if (value->integer < 0 || value->integer > limits[each].most.integer ||
-+					(limits[each].zero_is_no_limit && value->integer == 0))
-+				{
-+					return &limits[each].most;
-+				}
-+				break;
-+			}
-+		}
-+		break;
-+	case _config_string:
-+		if (!strcmp(name, "display.resolution_limit"))
-+		{
-+			const char *setting = value->string ? value->string : "";
-+			long wanted = atol(setting);
-+
-+			return !strcmp(setting, "native") || wanted > 720 || wanted < 480 ? &lines : value;
-+		}
-+		if (!strcmp(name, "display.anti_aliasing"))
-+			return value->string && !strcmp(value->string, "off") ? value : &off;
-+		/* (model_detail's levels of detail as the Xbox chose them;
-+		shield_glow_intensity's "stock" turns every added light off) */
-+		if (!strcmp(name, "display.model_detail") || !strcmp(name, "display.shield_glow_intensity"))
-+			return value->string && !strcmp(value->string, "stock") ? value : &stock;
-+		break;
-+	default:
-+		break;
-+	}
-+	return value;
-+}
-+#endif
-+
- static const struct config_value *config_value(const char *name, enum config_type type)
- {
- 	static const struct config_value none = { 0, 0, 0.0, "" };
-+	const struct config_value *value;
- 	long index;
- 
- 	config_ensure_loaded();
-@@ -4041,16 +4337,19 @@
- 		return &none;
- 	}
- 	if (config_overridden[index])
--		return &config_overrides[index];
--	/* (a setting each profile keeps: player 1's profile's, if it has set
--	it) */
-+		value = &config_overrides[index];
-+	else
- 	{
-+		/* (a setting each profile keeps: player 1's profile's, if it has set
-+		it) */
- 		const struct config_value *own = config_profile_value(0, index);
- 
--		if (own)
--			return own;
-+		value = own ? own : &config_values[index];
- 	}
--	return &config_values[index];
-+#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
-+	value = config_cool_value(index, value);
-+#endif
-+	return value;
+@@ -3983,6 +4180,10 @@
+ #endif
  }
  
- /* ---------- writing a setting */
++#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
++static void config_cool_sync(void);
++#endif
++
+ /* the file read, the first time a setting is asked for */
+ #ifdef HALO_GUEST
+ /* the files the player reads, edits or deletes from outside the game made
+@@ -4020,6 +4221,12 @@
+ 	/* (config_write takes the lock itself) */
+ 	if (first)
+ 		config_retire_values();
++#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
++	/* (MODO FRESCO's settings as it is: on, as it comes, at the first start
++	of a build that has it) */
++	if (first)
++		config_cool_sync();
++#endif
+ #ifdef HALO_GUEST
+ 	if (first)
+ 		config_share_files();
+@@ -4717,6 +4924,190 @@
+ 	return string ? string : "";
+ }
+ 
++#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
++/* display.cool_mode, MODO FRESCO (TRUCOS > AJUSTES): turned on (as it comes,
++and so at the first start of a build that has it) the video settings that heat
++a phone are set to a light game's, as if chosen in VIDEO, which then shows
++them, and what each was is kept in display.cool_saved; turned off, each still
++as MODO FRESCO set it goes back to what it was (one changed since is the
++player's choice). The Android app holds the screen to 60 Hz while it is on
++(HaloActivity.preferRefreshRate) */
++enum
++{
++	/* set to the value unless it is that already */
++	_cool_set,
++	/* (a whole number) set to the value while above it */
++	_cool_most,
++	/* as _cool_most, and 0 (no limit) too */
++	_cool_most_or_no_limit,
++	/* (display.resolution_limit) set to the value while "native" or more lines */
++	_cool_lines,
++};
++
++static const struct
++{
++	const char *name;
++	const char *value;
++	int kind;
++} config_cool_settings[] =
++{
++	/* (the game's own 30 frames a second, with V-Sync) */
++	{ "display.interpolation", "false", _cool_set },
++	{ "display.vsync", "true", _cool_set },
++	{ "display.resolution_limit", "720", _cool_lines },
++	{ "display.anti_aliasing", "off", _cool_set },
++	{ "display.anisotropic_filtering", "0", _cool_most },
++	{ "display.shadow_resolution", "128", _cool_most },
++	/* (HDR's floating-point frames, and the lights added to the Xbox's:
++	shield_glow_intensity's "stock" turns all of them off) */
++	{ "display.hdr", "false", _cool_set },
++	{ "display.per_pixel_lighting", "false", _cool_set },
++	{ "display.shield_glow_intensity", "stock", _cool_set },
++	{ "display.shield_glow", "false", _cool_set },
++	{ "display.plasma_occlusion", "false", _cool_set },
++	{ "display.plasma_lighting", "false", _cool_set },
++	{ "display.muzzle_lighting", "false", _cool_set },
++	{ "display.weapon_glow", "false", _cool_set },
++	{ "display.fuel_rod_lighting", "false", _cool_set },
++	{ "display.ammo_counter_lighting", "false", _cool_set },
++	{ "display.needler_lighting", "false", _cool_set },
++	{ "display.plasma_prong_lighting", "false", _cool_set },
++	{ "display.jackal_shield_lighting", "false", _cool_set },
++	{ "display.covenant_shield_lighting", "false", _cool_set },
++	{ "display.vehicle_lighting", "false", _cool_set },
++	{ "display.world_lighting", "false", _cool_set },
++	/* (the levels of detail as the Xbox chose them) */
++	{ "display.model_detail", "stock", _cool_set },
++	{ "display.big_sprite_limit", "8", _cool_most },
++	{ "display.shadow_limit", "8", _cool_most_or_no_limit },
++	{ "display.dynamic_light_limit", "4", _cool_most_or_no_limit },
++	{ "display.specular_light_limit", "1", _cool_most_or_no_limit },
++	{ "display.particle_limit", "2048", _cool_most_or_no_limit },
++};
++
++/* the setting of config_cool_settings[entry], if this build writes it, with
++its value as text */
++static long config_cool_setting(size_t entry, char *text, size_t size)
++{
++	long index = config_setting_index(config_cool_settings[entry].name);
++
++	if (index < 0 || !(config_settings[index].platforms & CONFIG_PLATFORM))
++		return -1;
++	config_value_text(index, &config_values[index], text, size);
++	return index;
++}
++
++/* whether MODO FRESCO changes the setting from the value */
++static int config_cool_changes(size_t entry, long index, const char *text)
++{
++	const char *value = config_cool_settings[entry].value;
++	long lines;
++
++	switch (config_cool_settings[entry].kind)
++	{
++	case _cool_most:
++		return config_values[index].integer < 0 || config_values[index].integer > atol(value);
++	case _cool_most_or_no_limit:
++		return config_values[index].integer <= 0 || config_values[index].integer > atol(value);
++	case _cool_lines:
++		lines = atol(text);
++		return !strcmp(text, "native") || lines > atol(value) || lines < 480;
++	default:
++		return strcmp(text, value) != 0;
++	}
++}
++
++/* turned on: each setting set to a light game's, and what it was kept */
++static void config_cool_apply(void)
++{
++	char saved[CONFIG_MAXIMUM_WRITTEN_STRING];
++	size_t length, entry;
++
++	length = (size_t)snprintf(saved, sizeof(saved), "on;");
++	for (entry = 0; entry < sizeof(config_cool_settings) / sizeof(config_cool_settings[0]); entry++)
++	{
++		char text[300];
++		long index = config_cool_setting(entry, text, sizeof(text));
++
++		if (index < 0 || !config_cool_changes(entry, index, text) ||
++			strchr(text, ';') || strchr(text, '=') ||
++			length + strlen(config_cool_settings[entry].name) + strlen(text) + 2 >= sizeof(saved))
++		{
++			continue;
++		}
++		if (!config_write(config_cool_settings[entry].name, config_cool_settings[entry].value))
++			continue;
++		length += (size_t)snprintf(saved + length, sizeof(saved) - length, "%s=%s;",
++			config_cool_settings[entry].name, text);
++	}
++	if (!config_write("display.cool_saved", saved))
++		platform_log("settings: MODO FRESCO could not keep what it changed");
++	else
++		platform_log("settings: MODO FRESCO on (%s)", saved);
++}
++
++/* turned off: each setting still as MODO FRESCO set it back to what it was */
++static void config_cool_restore(const char *kept)
++{
++	char saved[CONFIG_MAXIMUM_WRITTEN_STRING];
++	char *pair, *next;
++
++	snprintf(saved, sizeof(saved), "%s", kept);
++	for (pair = saved; pair && *pair; pair = next)
++	{
++		char *equals;
++		size_t entry;
++
++		next = strchr(pair, ';');
++		if (next)
++			*next++ = 0;
++		equals = strchr(pair, '=');
++		if (!equals)
++			continue;
++		*equals = 0;
++		for (entry = 0; entry < sizeof(config_cool_settings) / sizeof(config_cool_settings[0]); entry++)
++		{
++			char text[300];
++			long index;
++
++			if (strcmp(pair, config_cool_settings[entry].name))
++				continue;
++			index = config_cool_setting(entry, text, sizeof(text));
++			if (index >= 0 && !strcmp(text, config_cool_settings[entry].value) &&
++				!config_write(pair, equals + 1))
++			{
++				platform_log("settings: MODO FRESCO could not put %s back", pair);
++			}
++			break;
++		}
++	}
++	config_write("display.cool_saved", "");
++	platform_log("settings: MODO FRESCO off (%s put back)", kept);
++}
++
++/* display.cool_mode's settings as it is: set if it is on and they are not
++yet (display.cool_saved empty), put back if it is off and they are set */
++static void config_cool_sync(void)
++{
++	static int syncing;
++	long cool = config_setting_index("display.cool_mode");
++	long saved = config_setting_index("display.cool_saved");
++	char kept[CONFIG_MAXIMUM_WRITTEN_STRING];
++
++	if (syncing || cool < 0 || saved < 0)
++		return;
++	syncing = 1;
++	pthread_mutex_lock(&config_lock);
++	snprintf(kept, sizeof(kept), "%s", config_values[saved].string ? config_values[saved].string : "");
++	pthread_mutex_unlock(&config_lock);
++	if (config_values[cool].boolean && !kept[0])
++		config_cool_apply();
++	else if (!config_values[cool].boolean && kept[0])
++		config_cool_restore(kept);
++	syncing = 0;
++}
++#endif
++
+ /* sets a setting, for now and in config.toml, from its value as text
+ ("true", "60", "1.5", "all"): its line there is changed (or added), the rest
+ of the file kept as it is. A setting each profile keeps (config_setting_per_profile)
+@@ -4760,6 +5151,11 @@
+ 	config_change_count++;
+ 	pthread_mutex_unlock(&config_lock);
+ 	free(line_text);
++#if defined(HALO_ANDROID) && !defined(HALO_SWITCH)
++	/* (MODO FRESCO turned on or off: the video settings it sets) */
++	if (succeeded && !strcmp(name, "display.cool_mode"))
++		config_cool_sync();
++#endif
+ 	return succeeded;
+ }
+ 
 --- a/port/linux/src/touch_input.c
 +++ b/port/linux/src/touch_input.c
 @@ -39,6 +39,21 @@
@@ -6539,14 +6684,14 @@
 +    # (ten rows: Video Setup's spacing and help, which fit as many)
 +    "spacing": 28, "help_top": 358, "help_height": 54,
 +    "rows": [
-+        # (port_config.c's config_cool_value and HaloActivity.preferRefreshRate)
++        # (port_config.c's config_cool_sync and HaloActivity.preferRefreshRate)
 +        ("MODO FRESCO:", "display.cool_mode", ON_OFF,
-+         "No calienta el telefono: 60 Hz, 30 cuadros, 720P\\ny sin efectos pesados. OFF: tus ajustes de VIDEO.", "android"),
++         "Pone VIDEO bajito para que el telefono no se\\ncaliente: 60 Hz, 30 cuadros, 720P. OFF lo devuelve.", "android"),
 +        ("IDIOMA DEL JUEGO:", "game.language",
 +         [("INGLES", ""), ("ESPANOL", "es"), ("FRANCES", "fr"), ("ALEMAN", "de"), ("ITALIANO", "it"), ("JAPONES", "ja")],
 +         "Idioma de los textos del juego. Cambia al reiniciar.\\nDepende de tu copia: una europea trae es e it.", None),
 +        ("HDR (MAS BRILLO):", "display.hdr", ON_OFF,
-+         "Necesario para la exposicion. Si el juego se ve\\noscuro, activalo (con MODO FRESCO en OFF).", None),
++         "Necesario para la exposicion. Si el juego se ve\\noscuro, activalo. Puede bajar la fluidez.", None),
 +        ("EXPOSICION HDR:", "display.hdr_exposure",
 +         [(v, v) for v in ("0.5", "0.75", "1.0", "1.25", "1.5", "1.75", "2.0", "2.5", "3.0", "4.0")],
 +         "Brillo de la imagen con HDR: mas es mas claro.\\n1.0 es lo normal.", None),
