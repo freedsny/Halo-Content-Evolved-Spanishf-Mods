@@ -55,6 +55,7 @@ TEXTOS = {
 "The game's messages at the bottom left: never,\nin the menus only, or in games too.": "Los mensajes del juego abajo a la izquierda:\nnunca, solo en menus, o tambien jugando.",
 "Default: finish a level to unlock the next.\nAll unlocked: every campaign level can be played.": "Normal: termina un nivel para abrir el siguiente.\nTodos abiertos: se puede jugar cualquier nivel.",
 "How the bodies of players and the AI fall.": "Como caen los cuerpos de jugadores y enemigos.",
+"Keep maps packed with zstd: they load faster\nand take about half the room.": "Guardar los mapas comprimidos con zstd: cargan\nmas rapido y ocupan cerca de la mitad.",
 "The view over your shoulder on foot, which\nsides and how far back.": "La vista sobre el hombro a pie, de que\nlado y a que distancia.",
 "The randomizer: a campaign level's enemies\nand weapons swapped.": "El randomizer: cambia los enemigos y las\narmas de un nivel de la campana.",
 "The Master Chief Collection's skulls, and\nhow they are found.": "Las calaveras de Master Chief Collection,\ny como se consiguen.",
@@ -1305,9 +1306,9 @@ TEXTOS.update({
     "Pickups use 'Multiplier', up to eight times as many,\\nhowever many players there are.":
         "Las armas del suelo usan el 'Multiplicador', hasta\\nocho veces, sin importar cuantos jugadores haya.",
     'Pickups are as the campaign has them.': 'Las armas del suelo como en la campana.',
-    "Vehicles respawn after being driven a short distance\\nbased on the number of players: by two thirds the value of\\n'Per Player' for each player past the first.":
-        "Los vehiculos reaparecen al alejarlos un poco, segun\\nlos jugadores: dos tercios de 'Por jugador'\\npor cada uno despues del primero.",
-    "Vehicles respawn after being driven a short distance,\\nwith extra copies equal to ('Multiplier' - 1) * 2/3,\\nrounded down, however many players there are.":
+    "Vehicles respawn after a short drive. Each player past the first\\nadds two thirds of the 'Per Player' amount in extra vehicles.":
+        "Los vehiculos reaparecen al alejarlos un poco. Cada\\njugador despues del primero suma dos tercios\\nde 'Por jugador' en vehiculos extra.",
+    "After a short drive, vehicles respawn with ('Multiplier' - 1) * 2/3\\nextra copies, rounded down, regardless of player count.":
         "Los vehiculos reaparecen al alejarlos un poco, con\\ncopias extra de ('Multiplicador' - 1) * 2/3,\\nredondeado hacia abajo, sin importar los jugadores.",
     'Vehicles are as the campaign has them.': 'Los vehiculos como en la campana.',
     'Static amounts for the options set to this mode.\\nPickups are capped at eight times as many.':
@@ -1328,7 +1329,7 @@ TEXTOS.update({
         'Los jugadores pueden herir y matar a sus aliados\\nde la IA, como en la campana.',
     'Players can not hurt their AI allies, so that no\\none can kill Keyes or the Marines a level needs.':
         'Los jugadores no pueden herir a sus aliados, asi nadie\\nmata a Keyes ni a los Marines que el nivel necesita.',
-    'Private games revert the checkpoint; public games\\nonly respawn. A changed team or missing save\\nalways uses respawn only.':
+    'Private games revert the checkpoint; public games only respawn.\\nA changed team or missing save always uses respawn only.':
         'Las partidas privadas vuelven al punto de control;\\nlas publicas solo reaparecen. Si cambio el equipo o\\nno hay guardado, siempre solo reaparecen.',
     'Revert the checkpoint after everyone dies. A changed\\nteam or missing save uses respawn only.':
         'Volver al punto de control cuando todos mueren. Si\\ncambio el equipo o no hay guardado, solo reaparecen.',
