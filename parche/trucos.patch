@@ -4410,7 +4410,7 @@
  			}
  		}
  	}
-@@ -818,6 +886,1556 @@
+@@ -818,6 +886,1571 @@
  	return;
  }
  
@@ -4576,29 +4576,44 @@
 +	for (magazine_index = 0; magazine_index<MIN(definition->weapon.magazines.count, 2); magazine_index++)
 +	{
 +		struct weapon_magazine const *magazine = &weapon->weapon.magazines[magazine_index];
++		struct weapon_magazine_definition const *magazine_definition =
++			TAG_BLOCK_GET_ELEMENT(&definition->weapon.magazines, magazine_index, struct weapon_magazine_definition);
 +
-+		if (magazine->rounds_loaded>0 || magazine->rounds_total>0)
++		/* (a battery that recharges by itself, the plasma weapons': never out of rounds) */
++		if (magazine->rounds_loaded>0 || magazine->rounds_total>0 || magazine_definition->rounds_recharged_per_second>0)
 +			empty = FALSE;
 +	}
 +
 +	return empty;
 +}
 +
-+/* whether the weapon in the player's hand is empty (the arrow shows one to
-+take instead; none in the hand: not) */
++/* whether the weapon in the player's hand is empty and the player has no
++other with rounds (the arrow shows one to take instead; none in the hand: not;
++another one carried that has rounds: not, that one is a button away) */
 +static boolean hud_port_guide_out_of_ammo(
 +	long unit_index)
 +{
 +	struct unit_datum *unit = unit_get(unit_index);
 +	short weapon_slot = unit->unit.current_weapon_index;
++	short slot;
 +	long weapon_index;
 +
 +	if (weapon_slot<0 || weapon_slot>=MAXIMUM_WEAPONS_PER_UNIT)
 +		return FALSE;
 +	weapon_index = unit->unit.weapon_object_indices[weapon_slot];
++	if (weapon_index==NONE || !object_try_and_get_and_verify_type(weapon_index, _object_mask_weapon) ||
++		!hud_port_guide_weapon_empty(weapon_index))
++		return FALSE;
++	for (slot = 0; slot<MAXIMUM_WEAPONS_PER_UNIT; slot++)
++	{
++		long other_index = unit->unit.weapon_object_indices[slot];
 +
-+	return weapon_index!=NONE && object_try_and_get_and_verify_type(weapon_index, _object_mask_weapon) &&
-+		hud_port_guide_weapon_empty(weapon_index);
++		if (slot!=weapon_slot && other_index!=NONE && object_try_and_get_and_verify_type(other_index, _object_mask_weapon) &&
++			!hud_port_guide_weapon_empty(other_index))
++			return FALSE;
++	}
++
++	return TRUE;
 +}
 +
 +/* the nearest weapon on the ground with rounds in it */
@@ -5967,7 +5982,7 @@
  void hud_render_nav_points(
  	short local_player_index)
  {
-@@ -913,6 +2531,8 @@
+@@ -913,6 +2546,8 @@
  				nav_point->nav_index,
  				nav_point->screen_type);
  		}
@@ -5976,7 +5991,7 @@
  	}
  
  	game_engine_render_nav_points(local_player_index);
-@@ -1031,3 +2651,236 @@
+@@ -1031,3 +2666,236 @@
  
  	return;
  }
